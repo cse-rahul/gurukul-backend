@@ -2,6 +2,16 @@ const nodemailer = require("nodemailer");
 
 const mailSender = async (email, title, body) => {
   if (process.env.RESEND_API_KEY) {
+    const configuredFrom = process.env.MAIL_FROM?.trim();
+    const usesConsumerEmailDomain =
+      /@(gmail|googlemail|yahoo|outlook|hotmail|live|icloud)\./i.test(
+        configuredFrom || ""
+      );
+    const from =
+      configuredFrom && !usesConsumerEmailDomain
+        ? configuredFrom
+        : "Gurukul <onboarding@resend.dev>";
+
     const response = await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: {
@@ -9,7 +19,7 @@ const mailSender = async (email, title, body) => {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
-        from: process.env.MAIL_FROM || "Gurukul <onboarding@resend.dev>",
+        from,
         to: [email],
         subject: title,
         html: body,
