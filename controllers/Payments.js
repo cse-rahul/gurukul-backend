@@ -147,7 +147,7 @@ const enrollStudents = async (courses, userId, res) => {
           `${enrolledStudent.firstName} ${enrolledStudent.lastName}`
         )
       );
-      console.log("Email sent successfully: ", emailResponse.response);
+      console.log("Email sent successfully: ", emailResponse.messageId || "sent");
     }
   } catch (error) {
     console.log(error);
