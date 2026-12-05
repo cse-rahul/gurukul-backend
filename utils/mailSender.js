@@ -1,6 +1,34 @@
 const nodemailer = require("nodemailer");
 
 const mailSender = async (email, title, body) => {
+  if (process.env.RESEND_API_KEY) {
+    const response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        from: process.env.MAIL_FROM || "Gurukul <onboarding@resend.dev>",
+        to: [email],
+        subject: title,
+        html: body,
+      }),
+    });
+
+    const result = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(
+        `Resend email failed (${response.status}): ${
+          result.message || response.statusText
+        }`
+      );
+    }
+
+    return result;
+  }
+
   const requiredVariables = ["MAIL_HOST", "MAIL_USER", "MAIL_PASS"];
   const missingVariables = requiredVariables.filter(
     (variable) => !process.env[variable]
@@ -21,6 +49,9 @@ const mailSender = async (email, title, body) => {
     ...(port ? { port } : {}),
     secure:
       process.env.MAIL_SECURE === "true" || port === 465,
+    connectionTimeout: 30000,
+    greetingTimeout: 15000,
+    socketTimeout: 30000,
     auth: {
       user: process.env.MAIL_USER,
       pass: process.env.MAIL_PASS,
