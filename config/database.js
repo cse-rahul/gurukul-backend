@@ -1,19 +1,18 @@
 const mongoose = require("mongoose");
 require("dotenv").config();
-const { MONGODB_URL } = process.env;
 
-exports.connect = () => {
-  mongoose
-    .connect(MONGODB_URL, {
-      useNewUrlParser: true,
-      useUnifiedTopology: true,
-    })
-    .then(() => {
-      console.log("Connected to MongoDB");
-    })
-    .catch((error) => {
-      console.log("Error connecting to MongoDB");
-      console.log(error);
-      process.exit(1);
-    });
+exports.connect = async () => {
+  const mongoUrl = process.env.MONGODB_URL;
+
+  if (!mongoUrl) {
+    throw new Error("MONGODB_URL environment variable is not configured");
+  }
+
+  try {
+    await mongoose.connect(mongoUrl);
+    console.log("Connected to MongoDB");
+  } catch (error) {
+    console.error("Error connecting to MongoDB:", error.message);
+    throw error;
+  }
 };

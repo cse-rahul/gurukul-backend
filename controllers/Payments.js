@@ -12,55 +12,56 @@ const {
 } = require("../mail/templates/paymentSuccessEmail");
 const CourseProgress = require("../models/CourseProgress");
 
-// temp capture the payment and initiate the order;
+// temporary capture the payment and initiate the order
 exports.capturePayment = async (req, res) => {
-  const { courses } = req.body;
-  const userId = req.userId;
+  const courses = req.body?.courses;
+  const userId = req.user?.id;
 
-  // if course not found
-  if (courses.length === 0) {
-    return res.json({
+  if (!Array.isArray(courses) || courses.length === 0) {
+    return res.status(400).json({
       success: false,
-      message: "Please Provide valid course id",
+      message: "Please provide valid course ids",
     });
   }
-  for (const course_id of courses) {
-    let course;
+
+  if (!userId) {
+    return res.status(401).json({ success: false, message: "Unauthorized" });
+  }
+
+  for (const courseId of courses) {
+    if (!mongoose.Types.ObjectId.isValid(courseId)) {
+      return res.status(400).json({ success: false, message: "Invalid course id" });
+    }
+
     try {
-      course = await Course.findById(course_id);
+      const course = await Course.findById(courseId);
 
       if (!course) {
-        return res.status(200).json({
+        return res.status(404).json({
           success: false,
-          message: "could not find the course",
+          message: "Could not find the course",
         });
       }
 
-      // Check if the user is already enrolled in the course or not
       const uId = new mongoose.Types.ObjectId(userId);
       if (course.studentsEnrolled.includes(uId)) {
-        return res.status(200).json({
+        return res.status(409).json({
           success: false,
           message: "Student is already enrolled",
         });
       }
 
-    // return success response
-    return res.status(200).json({
-      success: true,
-      message: "Payment verified",
-    });
-
-     
+      return res.status(200).json({
+        success: true,
+        message: "Payment verified",
+      });
     } catch (error) {
-      console.log(error);
+      console.error(error);
       return res.status(500).json({
         success: false,
         message: error.message,
       });
     }
-    
-    
   }
 };
 

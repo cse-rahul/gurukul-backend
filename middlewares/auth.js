@@ -5,13 +5,14 @@ const User = require("../models/User");
 // auth
 exports.auth = async (req, res, next) => {
   try {
-    // extract token
-    const token =
-      req.cookies.token ||
-      req.body.token ||
-      req.header("Authorization").replace("Bearer ", "");
+    const authorization = req.header("Authorization") || "";
+    const bearerToken =
+      authorization.startsWith("Bearer ") &&
+      authorization.slice(7).trim() !== "undefined"
+        ? authorization.slice(7).trim()
+        : "";
+    const token = req.cookies?.token || req.body?.token || bearerToken;
 
-    //   if token is missing, then return response
     if (!token) {
       return res.status(401).json({
         success: false,
@@ -19,21 +20,17 @@ exports.auth = async (req, res, next) => {
       });
     }
 
-    // verify the token
     try {
-      const decode = jwt.verify(token, process.env.JWT_SECRET);
-      console.log(decode);
-      req.user = decode;
+      req.user = jwt.verify(token, process.env.JWT_SECRET);
     } catch (error) {
-      // verification failed
       return res.status(401).json({
         success: false,
         message: "Token is invalid or expired",
       });
     }
+
     next();
   } catch (error) {
-    console.log(error);
     return res.status(500).json({
       success: false,
       message: "Something went wrong while validating the token",
@@ -46,7 +43,7 @@ exports.isStudent = async (req, res, next) => {
   try {
     const userDetails = await User.findOne({ email: req.user.email });
 
-    if (userDetails.accountType !== "Student") {
+    if (!userDetails || userDetails.accountType !== "Student") {
       return res.status(401).json({
         success: false,
         message: "This is a Protected Route for Students",
@@ -64,11 +61,8 @@ exports.isStudent = async (req, res, next) => {
 exports.isInstructor = async (req, res, next) => {
   try {
     const userDetails = await User.findOne({ email: req.user.email });
-    console.log(userDetails);
 
-    console.log(userDetails.accountType);
-
-    if (userDetails.accountType !== "Instructor") {
+    if (!userDetails || userDetails.accountType !== "Instructor") {
       return res.status(401).json({
         success: false,
         message: "This is a Protected Route for Instructor",
@@ -87,7 +81,7 @@ exports.isAdmin = async (req, res, next) => {
   try {
     const userDetails = await User.findOne({ email: req.user.email });
 
-    if (userDetails.accountType !== "Admin") {
+    if (!userDetails || userDetails.accountType !== "Admin") {
       return res.status(401).json({
         success: false,
         message: "This is a Protected Route for Admin",
